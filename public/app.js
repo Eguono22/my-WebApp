@@ -1534,8 +1534,6 @@ function renderHistorySection() {
 
     // Cloud recovery must remain accessible on a new device with no local history.
     historySection.style.display = 'block';
-
-    historySection.style.display = 'block';
     historyList.innerHTML = history.length ? '' : '<p>No assessments yet. Complete an assessment or load your cloud history.</p>';
 
     const sortedHistory = [...history].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -1590,35 +1588,89 @@ function updateGoalProgress(history, scoreGoal) {
     }
 }
 
+const historyView = document.getElementById('historyView');
+historyView.addEventListener('change', renderHistorySection);
+
 function renderTrendChart(history) {
     const canvas = document.getElementById('historyTrendChart');
-    if (!canvas || typeof Chart === 'undefined') return;
-    const metricConfig = HISTORY_METRICS[selectedHistoryMetric] || HISTORY_METRICS.overallScore;
-    const chartHelp = document.getElementById('historyChartHelp');
-    const chartEmpty = document.getElementById('historyChartEmpty');
-    const { labels, counts, valueCount } = buildFrequencyDistribution(history, metricConfig);
+    const metricConfig = HISTORY_METRICS[selectedHistoryMetric];
+    const trend = historyView.value === 'trend';
+    const readings = history.filter(entry => Number.isFinite(entry[selectedHistoryMetric]));
+    const values = readings.map(entry => entry[selectedHistoryMetric]);
+    const dates = readings.map(entry => formatHistoryDate(entry.createdAt));
+    const details = document.getElementById('readingDetails');
+    const summary = document.getElementById('readingSummary');
+    const empty = document.getElementById('historyChartEmpty');
+    const help = document.getElementById('historyChartHelp');
+    document.querySelector('.history-chart-card h3').textContent =
+        trend ? metricConfig.label + ' over time' : metricConfig.chartTitle;
 
-    const trendTitle = document.querySelector('.history-chart-card h3');
-    if (trendTitle) {
-        trendTitle.innerHTML = `<i class="fas fa-chart-column"></i> ${metricConfig.chartTitle}`;
+    summary.replaceChildren();
+    details.hidden = !values.length;
+    document.getElementById('readingMetric').textContent = metricConfig.label;
+    const rows = document.getElementById('readingRows');
+    rows.replaceChildren();
+    values.forEach((value, index) => {
+        const row = rows.insertRow(0);
+        row.insertCell().textContent = dates[index];
+        row.insertCell().textContent = value;
+    });
+
+    trendChart?.destroy();
+    trendChart = null;
+    empty.hidden = values.length > 0;
+    canvas.parentElement.hidden = typeof Chart === 'undefined';
+    if (!values.length) {
+        help.textContent = 'No saved readings for this metric yet.';
+        return;
     }
 
-    if (chartHelp) {
-        if (valueCount <= 1) {
-            chartHelp.textContent = `Only ${valueCount === 1 ? 'one assessment is' : 'no assessments are'} saved for ${metricConfig.label.toLowerCase()} so far, so this view will become more useful as you add more check-ins.`;
-        } else {
-            chartHelp.textContent = 'Bars show how many saved assessments fall within each value range.';
-        }
+    const latest = values.at(-1);
+    const change = Number((latest - values.at(-2)).toFixed(2));
+    const delta = values.length === 1 ? '—' : (change > 0 ? '+' : '') + change;
+    for (const [label, value] of [['Latest', latest], ['Since previous', delta], ['Readings', values.length]]) {
+        const tile = document.createElement('div');
+        tile.textContent = label;
+        const number = document.createElement('strong');
+        number.textContent = value;
+        tile.append(number);
+        summary.append(tile);
     }
 
-    if (chartEmpty) {
-        chartEmpty.hidden = valueCount > 0;
+    if (typeof Chart === 'undefined') {
+        help.textContent = 'Chart unavailable. Readings are listed newest first.';
+        details.open = true;
+        return;
     }
-
-    if (trendChart) {
-        trendChart.destroy();
+    help.textContent = trend
+        ? (values.length === 1 ? 'Save another reading to compare changes.' : 'Each point represents one reading, oldest to newest.')
+        : 'Bars show how many saved assessments fall within each value range.';
+    if (trend) {
+        trendChart = new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [{
+                    label: metricConfig.label,
+                    data: values,
+                    borderColor: metricConfig.color,
+                    backgroundColor: metricConfig.color,
+                    pointRadius: values.length > 30 ? 2 : 4,
+                    pointHitRadius: 10
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxRotation: 0, maxTicksLimit: canvas.parentElement.clientWidth < 500 ? 2 : 5 } },
+                    y: selectedHistoryMetric === 'overallScore' ? { min: 0, max: 100 } : {}
+                }
+            }
+        });
+        return;
     }
-
+    const { labels, counts } = buildFrequencyDistribution(history, metricConfig);
     trendChart = new Chart(canvas, {
         type: 'bar',
         data: {

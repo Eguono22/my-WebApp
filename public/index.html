@@ -513,7 +513,7 @@
                 <div class="history-chart-card">
                     <h3>
                         <i class="fas fa-chart-column"></i>
-                        Overall Score Distribution
+                        Overall Score over time
                     </h3>
                     <div class="history-controls">
                         <label for="historyMetricSelect">Metric</label>
@@ -527,16 +527,31 @@
                             <option value="systolic">Systolic BP (mmHg)</option>
                             <option value="diastolic">Diastolic BP (mmHg)</option>
                         </select>
+                        <label for="historyView">View</label>
+                        <select id="historyView">
+                            <option value="trend">Over time</option>
+                            <option value="frequency">Distribution</option>
+                        </select>
                     </div>
+                    <div id="readingSummary" aria-live="polite"></div>
                     <p id="historyChartHelp" class="history-chart-help">
-                        Bars show how many saved assessments fall within each value range.
+                        Readings appear in assessment order.
                     </p>
                     <div class="chart-frame history-chart-frame">
                         <div id="historyChartEmpty" class="history-chart-empty" hidden>
-                            Save an assessment to begin building this distribution view.
+                            Save an assessment to see your readings.
                         </div>
-                        <canvas id="historyTrendChart" height="120"></canvas>
+                        <canvas id="historyTrendChart" aria-hidden="true" height="120"></canvas>
                     </div>
+                    <details id="readingDetails" hidden>
+                        <summary>View all readings</summary>
+                        <div class="reading-scroll">
+                            <table>
+                                <thead><tr><th scope="col">Assessment date</th><th scope="col" id="readingMetric"></th></tr></thead>
+                                <tbody id="readingRows"></tbody>
+                            </table>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="history-sync-card">

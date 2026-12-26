@@ -35,6 +35,10 @@ Old Profile IDs alone no longer allow access. Legacy records remain available to
 
 Saving replaces cloud history. Loading replaces device history. The app asks before replacement. Deleting a cloud profile removes its live record and invalidates the key; deleting device data is a separate action.
 
+## Review progress
+
+In **Your Progress History**, choose a metric to compare the latest reading with the previous one. **Over time** plots readings in order, with equal spacing between assessments regardless of the time elapsed. **Distribution** groups readings into ranges. Expand **View all readings** for the full dated list, newest first. The list opens automatically if the chart library is unavailable.
+
 ## Privacy
 
 Assessment and chat data are processed by this server using rules, without an external generative AI service. Browser history and drafts remain local unless cloud sync is chosen. Analytics is off by default, requires opt-in, and respects Do Not Track. Opting in includes assessment scores, status, and usage events. See `/privacy.html` for retention, external CDN use, backups, and deletion controls.

@@ -50,3 +50,26 @@ test('analytics supports refresh and remains readable without the chart CDN', as
     await expect(page.locator('#pageViewsValue')).toHaveText('0');
     await context.close();
 });
+
+test('history compares all saved readings without the chart CDN', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+    await page.route('**/api/doctors/nigeria**', route => route.fulfill({ json: { doctors: [] } }));
+    await page.addInitScript(() => {
+        const readings = Array.from({ length: 10 }, (_, i) => ({
+            createdAt: new Date(2026, 0, i + 1).toISOString(),
+            overallScore: 60 + i, bmi: 25 - i / 10, status: 'Test', systolic: 120, diastolic: 80
+        }));
+        localStorage.setItem('healthAssessmentHistoryV1', JSON.stringify(readings.reverse()));
+    });
+    await page.goto('/');
+    await expect(page.locator('#readingSummary strong')).toHaveText(['69', '+1', '10']);
+    await page.selectOption('#historyMetricSelect', 'bmi');
+    await expect(page.locator('#readingSummary strong')).toHaveText(['24.1', '-0.1', '10']);
+    await expect(page.locator('#readingRows tr')).toHaveCount(10);
+    await expect(page.locator('#readingRows tr').first()).toBeVisible();
+    await expect(page.locator('#readingRows tr').last()).toContainText('25');
+    await page.selectOption('#historyMetricSelect', 'heartRate');
+    await expect(page.locator('#readingDetails')).toBeHidden();
+    await expect(page.locator('#readingRows tr')).toHaveCount(0);
+});
